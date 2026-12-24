@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enterprise Library — Patterns for enterprise workflows</title>
+  <meta name="description" content="A personal library of admin console UI patterns: user management, roles, assets, creation flows, destructive actions and more.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css?v=4785b78b">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <button class="icon-button menu-button" id="menu-button" type="button" aria-expanded="false" aria-controls="sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
+    <a class="wordmark" href="?"><svg class="wordmark-glyph" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="6" height="18" rx="1" fill="currentColor"/><rect x="9" y="1" width="10" height="8" rx="1" fill="currentColor" opacity=".7"/><rect x="9.75" y="11.75" width="8.5" height="6.5" rx=".75" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Enterprise Library</a>
+    <span class="header-sep" aria-hidden="true">/</span>
+    <a class="header-badge" href="changelog.html" title="What's new in this version">v0.1.0 preview</a>
+    <div class="header-actions">
+      <div class="hsearch" id="hsearch" role="search">
+        <svg class="hs-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <label class="visually-hidden" for="hs-input">Search categories and patterns</label>
+        <input id="hs-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hs-list" aria-keyshortcuts="Meta+K Control+K" placeholder="Search" autocomplete="off" spellcheck="false">
+        <kbd class="kbd hs-kbd" aria-hidden="true">⌘K</kbd>
+        <button class="text-button hs-cancel" id="hs-cancel" type="button">Cancel</button>
+        <div class="hs-list" id="hs-list" role="listbox" aria-label="Categories and patterns" hidden></div>
+        <p class="visually-hidden" id="hs-status" role="status" aria-live="polite"></p>
+      </div>
+      <button class="icon-button hs-open" id="hs-open" type="button" aria-expanded="false" aria-controls="hsearch"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="visually-hidden">Search categories and patterns</span></button>
+      <button class="icon-button" id="theme-toggle" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg><span class="visually-hidden">Dark theme</span></button>
+    </div>
+  </header>
+  <div class="app-shell">
+    <nav class="sidebar" id="sidebar" aria-label="Categories"></nav>
+    <main class="main" id="main" tabindex="-1">
+      <div class="container" id="content"></div>
+    </main>
+  </div>
+  <script src="data/categories.js?v=f96274b4"></script>
+  <script src="data/guidance.js?v=f2264231"></script>
+  <script src="data/guidance-people.js?v=04f3b3bf"></script>
+  <script src="data/guidance-content.js?v=f851a6ba"></script>
+  <script src="data/guidance-actions.js?v=668c7c5c"></script>
+  <script src="data/guidance-governance.js?v=af123bce"></script>
+  <script src="data/guidance-platform.js?v=ea14c7e5"></script>
+  <script src="data/guidance-foundations.js?v=7ec109ba"></script>
+  <script src="data/decisions.js?v=2d8effab"></script>
+  <script src="data/videos.js?v=954c6374"></script>
+  <script src="assets/wireframes.js?v=269e1002"></script>
+  <script src="assets/app.js?v=fb3a1da6"></script>
+</body>
+</html>

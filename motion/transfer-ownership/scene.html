@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Transfer ownership · motion scene</title>
+<!--
+  Source for media/asset-management/transfer-ownership.mp4.
+  Built on motion/shared (console.css, motion.js): see motion.js for how a scene is put together.
+  Open this file in a browser and add ?play to watch it live.
+
+  Follows the Transfer ownership card (data/guidance-content.js):
+  - the way in is Bastian's offboarding checklist in People; delete stays locked until content is moved (think 1, avoid 3)
+  - framed as offboarding: Bastian left, account deactivated, stays until done (think 1, avoid 3)
+  - everything, or choose items (do 1); manager suggested (do 2)
+  - deactivated and external recipients can't be picked, with reasons (avoid 1)
+  - sharing kept, and said (do 3, avoid 2); named folder (do 5); notify the new owner (think 2, do 4)
+  - summary and confirm (WCAG 3.3.4); progress as a background job, counted (scale 1, WCAG 4.1.3)
+  - failures reported with reasons; reassign afterward (scale 3, UD 5); mapping-file bulk (scale 2)
+-->
+<link rel="stylesheet" href="../shared/console.css">
+<style>
+.sub { margin: 6px 0 0; font-size: 13px; color: var(--soft); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.sub .p { display: inline-flex; gap: 6px; align-items: center; padding: 3px 10px; border-radius: 999px; background: var(--hover); color: var(--ink); font-size: 12px; }
+.sub .p b { font-weight: 600; }
+.cols { margin-top: 16px; display: grid; grid-template-columns: 1fr 330px; gap: 22px; }
+.fld { margin-bottom: 14px; }
+.fld > .l { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.rad { display: flex; gap: 10px; align-items: center; border: 1px solid var(--rule); border-radius: 9px; padding: 10px 12px; font-size: 13px; margin-bottom: 6px; }
+.rad .s { margin-left: auto; color: var(--soft); font-size: 12px; font-family: "Geist Mono", monospace; }
+.rad.sel { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink) inset; }
+.rad .r { width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid var(--rule-strong); position: relative; flex: none; }
+.rad.sel .r { border-color: var(--ink); }
+.rad.sel .r::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--ink); }
+.pick { position: relative; height: 48px; border: 1px solid var(--rule-strong); border-radius: 9px; display: flex; gap: 10px; align-items: center; padding: 0 12px; font-size: 13px; }
+.pick.open { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(23,23,23,.08); }
+.pick .t { color: var(--ink); font-weight: 500; }
+.pick .s { font-size: 12px; color: var(--soft); }
+.pick .sug { margin-left: auto; font-family: "Geist Mono", monospace; font-size: 10.5px; border: 1px solid var(--ink); border-radius: 999px; padding: 0 7px; }
+.pick > svg { width: 14px; height: 14px; color: var(--faint); }
+.menu { position: absolute; left: 0; right: 0; top: 52px; z-index: 6; opacity: 0; }
+.mi { display: flex; gap: 10px; align-items: center; font-size: 13px; }
+.mi .s { font-size: 12px; color: var(--soft); }
+.mi.hov { background: var(--hover); }
+.mi.dis { color: #b0b0b0; }
+.mi.dis .av { opacity: .45; }
+.mi.dis .why { margin-left: auto; font-size: 11.5px; color: var(--soft); }
+.opts { display: grid; gap: 8px; }
+.opt { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.4; padding: 10px 12px; border-radius: 9px; background: var(--subtle); }
+.opt .cb { width: 16px; height: 16px; border-radius: 4px; background: var(--ink); color: #fff; display: grid; place-items: center; flex: none; margin-top: 1px; }
+.opt .cb svg { width: 11px; height: 11px; }
+.opt .cb.lock { background: var(--hover); color: var(--ink); border: 1px solid var(--rule-strong); }
+.opt b { font-weight: 600; }
+.opt .s { color: var(--soft); font-size: 12px; }
+.bulk { margin-top: 12px; font-size: 12.5px; color: var(--soft); }
+.bulk a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+/* summary */
+.sum { border: 1px solid var(--rule-strong); border-radius: 12px; padding: 14px 16px; position: relative; min-height: 232px; align-self: start; }
+.sum h2 { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
+.sum dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; font-size: 13px; }
+.sum dt { color: var(--faint); font-size: 12px; margin-bottom: 1px; }
+.sum dd { margin: 0; color: var(--ink); }
+.sum .keep { margin-top: 12px; font-size: 12.5px; display: flex; gap: 6px; align-items: center; color: var(--ink); }
+.sum .btn { margin-top: 14px; width: 100%; height: 38px; }
+.job { position: absolute; left: 16px; right: 16px; top: 14px; opacity: 0; }
+.job h2 { margin: 0 0 4px; font-size: 14px; font-weight: 600; position: relative; height: 20px; }
+.job h2 span { position: absolute; left: 0; top: 0; white-space: nowrap; }
+.job .s { font-size: 12.5px; color: var(--soft); position: relative; height: 18px; }
+.job .s span { position: absolute; left: 0; top: 0; white-space: nowrap; }
+.bar { margin-top: 10px; height: 8px; border-radius: 4px; background: var(--hover); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--ink); width: 0; }
+.cnt { margin-top: 6px; font-family: "Geist Mono", monospace; font-size: 12px; color: var(--ink); }
+.res { margin-top: 14px; display: grid; gap: 8px; opacity: 0; font-size: 12.5px; }
+.res .ok { display: flex; gap: 6px; align-items: center; color: var(--ink); }
+.res .ok i { width: 16px; height: 16px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; flex: none; }
+.res .warn { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--ink); }
+.res .warn a { margin-left: auto; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; font-weight: 500; white-space: nowrap; }
+.res .btn { height: 32px; font-size: 12.5px; margin-top: 2px; width: auto; justify-self: start; }
+/* ingress: Bastian's profile, offboarding checklist */
+.pg { position: absolute; inset: 0; padding: 22px 32px; background: var(--bg); }
+.ph { display: flex; gap: 14px; align-items: center; }
+.ph .av.xl { width: 48px; height: 48px; font-size: 15px; }
+.ph h1 { font-size: 22px; display: flex; gap: 10px; align-items: center; }
+.ph .off { font-size: 11.5px; font-weight: 600; border: 1px solid var(--ink); border-radius: 999px; padding: 1px 8px; }
+.ph .s { font-size: 13px; color: var(--soft); margin-top: 3px; }
+.ob { margin-top: 18px; border: 1px solid var(--rule-strong); border-radius: 12px; padding: 14px 16px; width: 620px; }
+.ob h2 { margin: 0 0 4px; font-size: 15px; font-weight: 600; display: flex; justify-content: space-between; }
+.ob h2 span { font-size: 12px; font-weight: 400; color: var(--faint); }
+.ob .st { display: flex; gap: 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--rule); font-size: 13px; }
+.ob .st:last-child { border-bottom: 0; }
+.ob .st .k { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--rule-strong); display: grid; place-items: center; flex: none; }
+.ob .st .k.done { background: var(--ink); border-color: var(--ink); color: #fff; }
+.ob .st .k svg { width: 11px; height: 11px; }
+.ob .st .t { color: var(--ink); font-weight: 500; }
+.ob .st .m { font-size: 12px; color: var(--soft); }
+.ob .st .r { margin-left: auto; }
+.ob .st .btn { height: 32px; font-size: 12.5px; }
+.ob .st.lock { color: var(--faint); }
+.ob .st.lock .t { color: var(--faint); }
+.ob .st.next { background: var(--subtle); margin: 0 -16px; padding: 11px 16px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="tick" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="lock" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+</defs></svg>
+<div id="stage">
+  <div class="win">
+    <div class="top">
+      <div class="brand"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="10" r="3" fill="currentColor"/></svg>Larkmoor Console</div>
+      <span class="crumb" id="crumb" data-path="People / Users / Bastian Dunmere"></span>
+      <div class="me">Lavanya Sienna · Harbormaster <span class="av">LS</span></div>
+    </div>
+    <div class="nav" data-at="people" data-role="admin"></div>
+    <div class="main">
+      <div id="pgT">
+      <h1>Transfer Bastian Dunmere’s content</h1>
+      <p class="sub" id="sub"><span>Bastian left Copper Wing on Oct 14.</span><span class="p">Account <b>deactivated</b> · stays until the transfer finishes</span></p>
+      <div class="cols">
+        <div id="left">
+          <div class="fld" id="fWhat"><div class="l">What moves</div>
+            <div class="rad sel"><span class="r"></span>Everything Bastian owns<span class="s">1,284 items · 3.2 GB</span></div>
+            <div class="rad"><span class="r"></span>Choose specific items</div></div>
+          <div class="fld" id="fTo"><div class="l">New owner</div>
+            <div class="pick" id="pick"><span class="av dark">OV</span><div><div class="t">Capt. Orrin Vastwell</div><div class="s">Bastian’s manager</div></div><span class="sug">suggested</span><i class="cv"></i>
+              <div class="menu" id="menu">
+                <div class="mi" id="miD"><span class="av dark">OV</span><div>Capt. Orrin Vastwell<div class="s">Bastian’s manager</div></div></div>
+                <div class="mi"><span class="av">TM</span><div>Tobin Marrowby<div class="s">Copper Wing</div></div></div>
+                <div class="mi dis"><span class="av">BD</span><div>Bastian Dunmere</div><span class="why">Deactivated, can’t receive</span></div>
+                <div class="mi dis"><span class="av">R2</span><div>Rivet-2</div><span class="why">External, can’t own Larkmoor content</span></div>
+              </div></div></div>
+          <div class="fld" id="fOpts"><div class="l">How it moves</div>
+            <div class="opts">
+              <div class="opt"><span class="cb lock"><svg><use href="#lock"/></svg></span><div><b>Sharing stays as it is</b><div class="s">46 shared links and 12 groups keep working.</div></div></div>
+              <div class="opt"><span class="cb"><svg><use href="#tick"/></svg></span><div>Put items in a folder named <b>From Bastian Dunmere</b></div></div>
+              <div class="opt"><span class="cb"><svg><use href="#tick"/></svg></span><div>Tell Capt. Vastwell what he received</div></div>
+            </div>
+            <div class="bulk">Moving many people? <a>Upload a mapping file</a></div></div>
+        </div>
+        <div class="sum" id="sum">
+          <div id="sumA">
+            <h2>Summary</h2>
+            <dl><div><dt>Moves</dt><dd>1,284 items · 3.2 GB</dd></div><div><dt>From</dt><dd>Bastian Dunmere</dd></div><div><dt>To</dt><dd>Capt. Orrin Vastwell</dd></div><div><dt>Into</dt><dd>From Bastian Dunmere</dd></div></dl>
+            <div class="keep"><svg width="13" height="13"><use href="#tick"/></svg>Sharing unchanged</div>
+            <span class="btn pri" id="startB">Start transfer</span>
+          </div>
+          <div class="job" id="job">
+            <h2><span id="jh0">Transferring…</span><span id="jh1" style="opacity:0">Transfer finished</span></h2>
+            <div class="s"><span id="js0">Runs in the background · you can leave this page</span><span id="js1" style="opacity:0">Vastwell has been sent a summary</span></div>
+            <div class="bar"><i id="bar"></i></div>
+            <div class="cnt" id="cnt">0 of 1,284</div>
+            <div class="res" id="res">
+              <div class="ok"><i><svg width="9" height="9"><use href="#tick"/></svg></i>1,281 moved into From Bastian Dunmere</div>
+              <div class="warn">3 couldn’t move<a>See the 3 and why</a></div>
+              <span class="btn">Reassign to someone else</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+      <div class="pg" id="pgP">
+        <div class="ph"><span class="av xl">BD</span><div><h1>Bastian Dunmere <span class="off">Deactivated Oct 14</span></h1>
+          <div class="s">Pilot · Copper Wing · Manager: Capt. Orrin Vastwell</div></div></div>
+        <div class="ob" id="ob"><h2>Offboarding <span>2 of 5 done</span></h2>
+          <div class="st"><span class="k done"><svg><use href="#tick"/></svg></span><div><div class="t">Account deactivated</div><div class="m">Oct 14 · by Lavanya Sienna</div></div></div>
+          <div class="st"><span class="k done"><svg><use href="#tick"/></svg></span><div><div class="t">Signed out of all devices</div><div class="m">Oct 14</div></div></div>
+          <div class="st next"><span class="k"></span><div><div class="t">Transfer his content</div><div class="m">1,284 items · 3.2 GB still owned by Bastian</div></div><span class="r"><span class="btn pri" id="goB">Transfer content</span></span></div>
+          <div class="st"><span class="k"></span><div><div class="t">Remove from 3 groups</div><div class="m">Copper Wing, First Light, Pilots</div></div><span class="r"><span class="btn">Review</span></span></div>
+          <div class="st lock"><span class="k"><svg style="color:var(--faint)"><use href="#lock"/></svg></span><div><div class="t">Delete account</div><div class="m">Available after his content is transferred</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../shared/motion.js"></script>
+<script>
+const { $, at, span, easeOut } = Motion;
+
+/* ---------- timeline (scene seconds) ---------- */
+const O = 2.3;   // the transfer page starts O seconds later, after the way in from Bastian's profile
+const T = {
+  goClick: 2.15, toTransfer: [2.25, 2.65],
+  pickClick: 2.90 + O, menu: [2.95 + O, 3.95 + O], dClick: 3.85 + O, startClick: 7.60 + O, job: [7.70 + O, 9.00 + O], done: 9.05 + O,
+  endCard: [11.4 + O, 11.85 + O], end: 12.9 + O
+};
+
+function build() {
+  const LX = 40 + 200 + 32 + 292, sb = at("sub"), fw = at("fWhat"), ft = at("fTo"), fo = at("fOpts"), sm = at("sum"), pk = at("pick", 60, 0), st = at("startB");
+  const md = at("miD", -40, 0);
+  const RX = sm[0];
+  // measured while the transfer page is laid out under the profile page
+  const go = at("goB"), ob = at("ob");
+  const sh = keys => keys.map(([t, ...v]) => [t + O, ...v]);
+  const cur = [
+    [0.00, 860, 650], [0.40, 860, 650], [1.95, go[0], go[1] + 3], [2.40, go[0], go[1] + 3],
+    ...sh([[2.2, 620, 520], [2.80, pk[0], pk[1] + 3], [3.05, pk[0], pk[1] + 3],
+    [3.75, md[0], md[1] + 3], [4.05, md[0], md[1] + 3], [5.6, st[0] - 60, st[1] + 80], [7.50, st[0], st[1] + 3], [7.85, st[0], st[1] + 3],
+    [10.0, st[0] + 60, st[1] + 140], [11.4, st[0] + 64, st[1] + 144]])
+  ];
+  const cam = [
+    [0.00, 640, 360, 1.00], [0.40, 640, 360, 1.00],
+    [1.30, ob[0], ob[1] - 20, 1.5], [2.30, ob[0], ob[1] - 20, 1.5],            // the way in: Bastian's offboarding checklist
+    ...sh([[1.35, LX, (sb[1] + fw[1]) / 2, 1.5], [2.30, LX, (sb[1] + fw[1]) / 2, 1.5],  // why, what moves
+    [2.85, LX, ft[1] + 50, 1.55], [4.10, LX, ft[1] + 50, 1.55],                 // new owner, the list with disabled reasons
+    [4.60, LX, fo[1], 1.55], [5.90, LX, fo[1], 1.55],                           // sharing kept, folder, notify, mapping file
+    [6.40, RX, sm[1], 1.55], [7.70, RX, sm[1], 1.55],                           // summary, start
+    [9.0, RX, sm[1], 1.55], [10.6, RX, sm[1], 1.55],                            // progress, result
+    [11.2, 660, 360, 1.05], [11.4, 656, 360, 1.04]])
+  ];
+  return { cam, cur, clampY: true };
+}
+
+function render(t) {
+  // the way in: Transfer content on Bastian's offboarding checklist opens the transfer page
+  $("goB").style.background = t >= T.goClick - .05 && t < T.toTransfer[0] + .1 ? "#333" : "";
+  // one page fades out fully before the next fades in, so they never show through each other
+  $("pgP").style.opacity = 1 - span(t, T.toTransfer[0], T.toTransfer[0] + .16);
+  $("pgP").style.visibility = t >= T.toTransfer[0] + .16 ? "hidden" : "";
+  $("pgT").style.opacity = span(t, T.toTransfer[0] + .18, T.toTransfer[1]);
+  const later = t >= T.toTransfer[0] + .2;
+  if ($("crumb").dataset.state !== String(later)) {
+    $("crumb").dataset.state = String(later);
+    $("crumb").innerHTML = later ? "/ People / Users / Bastian Dunmere / <b>Transfer content</b>" : "/ People / Users / <b>Bastian Dunmere</b>";
+  }
+  // recipient list: manager suggested; deactivated and external can't be picked
+  const mo = span(t, T.menu[0], T.menu[0] + .15, easeOut) * (1 - span(t, T.menu[1] - .08, T.menu[1]));
+  $("menu").style.opacity = mo;
+  $("menu").style.transform = `translateY(${(1 - mo) * -4}px)`;
+  $("pick").classList.toggle("open", mo > .05);
+  $("miD").classList.toggle("hov", t > T.dClick - .25 && t < T.menu[1]);
+
+  // start: summary -> job -> result
+  $("startB").style.background = t >= T.startClick - .05 && t < T.job[0] + .1 ? "#333" : "";
+  $("sumA").style.opacity = 1 - span(t, T.job[0], T.job[0] + .15);
+  $("job").style.opacity = span(t, T.job[0] + .15, T.job[0] + .35);
+  const p = span(t, T.job[0] + .3, T.job[1], x => x);
+  const moved = Math.round(1281 * p);
+  $("bar").style.width = (p * 100) + "%";
+  $("cnt").textContent = `${moved.toLocaleString("en-US")} of 1,284`;
+  $("jh0").style.opacity = 1 - span(t, T.done, T.done + .12); $("jh1").style.opacity = span(t, T.done + .14, T.done + .3);
+  $("js0").style.opacity = 1 - span(t, T.done, T.done + .12); $("js1").style.opacity = span(t, T.done + .14, T.done + .3);
+  $("res").style.opacity = span(t, T.done + .2, T.done + .45);
+  $("res").style.transform = `translateY(${(1 - span(t, T.done + .2, T.done + .45)) * 6}px)`;
+}
+
+function events() {
+  return [["click", T.goClick], ["whoosh", T.toTransfer[0]], ["click", T.pickClick], ["click", T.dClick], ["click", T.startClick], ["whoosh", T.job[0]], ["chime", T.done]];
+}
+
+Motion.scene({
+  T, duration: 15, clicks: [T.goClick, T.pickClick, T.dClick, T.startClick], build, render, events, clamp: false,
+  // linger on: why and what moves, the disabled recipients, how it moves, the summary, the result
+  // (the transfer-page moments are shifted by O)
+  slow: [[0.8, 1.9, 1.5], ...[[0.9, 2.3, 1.4], [3.1, 3.8, 1.7], [4.5, 5.9, 1.5], [6.3, 7.4, 1.4], [9.05, 10.5, 1.6]].map(([a, b, w]) => [a + O, b + O, w])]
+});
+</script>
+</body>
+</html>
